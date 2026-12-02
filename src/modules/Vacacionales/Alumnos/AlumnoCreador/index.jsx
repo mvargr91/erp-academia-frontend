@@ -15,15 +15,13 @@ import {
 import { aRadio, OPCIONES_ESTADO } from '../../../../shared/constants/Academia';
 
 const validationSchema = yup.object({
-  nombres: yup.string().required('Requerido').max(100, 'Máximo 100 caracteres'),
-  apellidos: yup.string().required('Requerido').max(100, 'Máximo 100 caracteres'),
+  nombre_completo: yup.string().trim().required('Requerido').max(200, 'Máximo 200 caracteres'),
   correo: yup.string().email('Correo inválido').nullable(),
 });
 
 const initialValues = (registro) => ({
   id: registro?.id ?? '',
-  nombres: registro?.nombres ?? '',
-  apellidos: registro?.apellidos ?? '',
+  nombre_completo: [registro?.nombres, registro?.apellidos].filter(Boolean).join(' '),
   documento: registro?.documento ?? '',
   fecha_nacimiento: registro?.fecha_nacimiento ?? '',
   telefono: registro?.telefono ?? '',
@@ -54,8 +52,7 @@ const VacacionalAlumnoCreador = ({ alumno, accion, handleOnClose, updateColeccio
       {({ saving }) => (
         <AppCrudForm titulo={titulo} accion={accion} handleOnClose={handleOnClose} saving={saving}>
           <SeccionForm titulo='Datos del alumno' />
-          <MyTextField autoFocus fullWidth label='Nombres' name='nombres' disabled={disabled} required />
-          <MyTextField fullWidth label='Apellidos' name='apellidos' disabled={disabled} required />
+          <MyTextField autoFocus fullWidth label='Nombre y apellidos' name='nombre_completo' disabled={disabled} required />
           <MyTextField fullWidth label='Documento' name='documento' disabled={disabled} />
           <MyDateField label='Fecha de nacimiento' name='fecha_nacimiento' disabled={disabled} />
 

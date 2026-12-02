@@ -54,8 +54,7 @@ const seEscogen = (curso) => curso.total_fechas > curso.clases_por_alumno;
 const fechasDe = (curso, values) => (seEscogen(curso) ? values.fechas[curso.id] ?? [] : curso.fechas);
 
 const esquema = yup.object({
-  nombres: yup.string().when('tipo', { is: 'nuevo', then: (s) => s.required('Requerido').max(100, 'Máximo 100 caracteres') }),
-  apellidos: yup.string().when('tipo', { is: 'nuevo', then: (s) => s.required('Requerido').max(100, 'Máximo 100 caracteres') }),
+  nombre_completo: yup.string().when('tipo', { is: 'nuevo', then: (s) => s.trim().required('Requerido').max(200, 'Máximo 200 caracteres') }),
   correo: yup.string().email('Correo inválido').nullable(),
   alumno_id: yup.mixed().when('tipo', { is: 'existente', then: (s) => s.test('alumno', 'Elige el alumno', (v) => Boolean(v)) }),
   cursos: yup.array().min(1, 'Marca al menos un curso'),
@@ -66,8 +65,7 @@ const esquema = yup.object({
 const valoresIniciales = () => ({
   tipo: 'nuevo',
   alumno_id: '',
-  nombres: '',
-  apellidos: '',
+  nombre_completo: '',
   documento: '',
   fecha_nacimiento: '',
   telefono: '',
@@ -92,8 +90,7 @@ const payload = (v, elegidos) => ({
     ? { alumno_id: v.alumno_id }
     : {
         alumno: {
-          nombres: v.nombres,
-          apellidos: v.apellidos,
+          nombre_completo: v.nombre_completo,
           documento: v.documento,
           fecha_nacimiento: v.fecha_nacimiento,
           telefono: v.telefono,
@@ -229,8 +226,7 @@ const Contenido = ({ catalogos }) => {
             <FormikAutocomplete name='alumno_id' label='Alumno' options={catalogos.alumnos} textFieldProps={{ variant: 'standard' }} />
           ) : (
             <Box sx={dosColumnas}>
-              <MyTextField autoFocus fullWidth label='Nombres' name='nombres' required />
-              <MyTextField fullWidth label='Apellidos' name='apellidos' required />
+              <MyTextField autoFocus fullWidth label='Nombre y apellidos' name='nombre_completo' required />
               <MyTextField fullWidth label='Documento' name='documento' />
               <MyDateField label='Fecha de nacimiento' name='fecha_nacimiento' />
               <MyTextField fullWidth label='Teléfono' name='telefono' />
