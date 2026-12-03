@@ -4,6 +4,7 @@ import React from 'react';
 import PropTypes from 'prop-types';
 import { useNavigate } from 'react-router-dom';
 import HowToRegIcon from '@mui/icons-material/HowToReg';
+import AccountBalanceWalletIcon from '@mui/icons-material/AccountBalanceWallet';
 import AppCrudTable, { auditCells } from '../../../shared/components/AppCrudTable';
 import usePermisosOpcion from '../../../shared/hooks/usePermisosOpcion';
 import { accionesEnPagina } from '../../../shared/components/PaginaCrud';
@@ -50,6 +51,11 @@ const VacacionalAlumnos = ({ route }) => {
       defaultOrderBy=''
       {...accionesEnPagina(navigate, route.path)}
       accionesExtra={[
+        {
+          titulo: 'Cuenta y pagos de vacacionales',
+          icono: AccountBalanceWalletIcon,
+          onClick: (row) => navigate(`${route.path}/${row.id}/cuenta`),
+        },
         {
           titulo: 'Inscribir a un vacacional',
           icono: HowToRegIcon,
