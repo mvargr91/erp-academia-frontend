@@ -23,9 +23,11 @@ import {
 } from '@mui/material';
 import ArrowBackIosIcon from '@mui/icons-material/ArrowBackIos';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
+import MoneyOffIcon from '@mui/icons-material/MoneyOff';
 import jwtAxios from '../../../../@crema/services/auth/jwt-auth';
 import usePermisosOpcion from '../../../../shared/hooks/usePermisosOpcion';
 import { METODOS_PAGO, formatoMoneda, nombreDe } from '../../../../shared/constants/Academia';
+import CondonarInscripcion from '../CondonarInscripcion';
 
 const BASE = '/vacacionales-inscripciones';
 const sombra = { mb: 2, boxShadow: '0px 0px 5px 2px rgb(0 0 0 / 8%)' };
@@ -44,6 +46,7 @@ const PagarInscripcion = () => {
   const [error, setError] = useState('');
   const [exito, setExito] = useState('');
   const [guardando, setGuardando] = useState(false);
+  const [condonando, setCondonando] = useState(false);
 
   useEffect(() => {
     jwtAxios
@@ -61,6 +64,8 @@ const PagarInscripcion = () => {
   const destino = query.get('volver');
   const volver = () => navigate(destino && destino.startsWith('/') && !destino.startsWith('//') ? destino : BASE);
   const puedePagar = permisos.indexOf('Pagar') >= 0;
+  // Condonar (perdonar la deuda sin recibir dinero) es un permiso aparte de pagar.
+  const puedeCondonar = permisos.indexOf('Condonar') >= 0;
   const cambiar = (campo) => (e) => setPago((p) => ({ ...p, [campo]: e.target.value }));
 
   const enviar = (peticion) => {
@@ -106,11 +111,29 @@ const PagarInscripcion = () => {
       <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', mb: 2 }}>
         <Chip label={`Valor ${formatoMoneda(inscripcion.valor)}`} />
         <Chip color='success' label={`Pagado ${formatoMoneda(inscripcion.pagado)}`} />
+        {inscripcion.condonado > 0 && <Chip color='warning' label={`Condonado ${formatoMoneda(inscripcion.condonado)}`} />}
         <Chip
           color={inscripcion.saldo > 0 ? 'error' : 'default'}
-          label={inscripcion.saldo > 0 ? `Por pagar ${formatoMoneda(inscripcion.saldo)}` : 'Pagado completo'}
+          label={inscripcion.saldo > 0 ? `Por pagar ${formatoMoneda(inscripcion.saldo)}` : inscripcion.condonado > 0 ? 'Sin deuda' : 'Pagado completo'}
         />
+        {puedeCondonar && inscripcion.saldo > 0 && Boolean(inscripcion.estado) && (
+          <Button size='small' color='warning' startIcon={<MoneyOffIcon />} onClick={() => setCondonando(true)}>
+            Condonar
+          </Button>
+        )}
       </Box>
+      <CondonarInscripcion
+        inscripcion={condonando ? { id: inscripcion.id, curso: inscripcion.curso_nombre, saldo: inscripcion.saldo } : null}
+        onCerrar={() => setCondonando(false)}
+        onHecho={(data) => {
+          setCondonando(false);
+          setInscripcion(data.datos);
+          setPago(pagoNuevo(data.datos.saldo));
+          setError('');
+          setExito(data.mensajes[0]);
+        }}
+        onError={(texto) => setError(texto)}
+      />
 
       {error && (
         <Alert severity='error' sx={{ mb: 2 }} onClose={() => setError('')}>
@@ -198,6 +221,49 @@ const PagarInscripcion = () => {
           )}
         </CardContent>
       </Card>
+
+      {inscripcion.condonaciones?.length > 0 && (
+        <Card sx={sombra}>
+          <CardContent>
+            <Typography sx={{ fontWeight: 'bold', mb: 2 }}>Deuda condonada</Typography>
+            <Table size='small'>
+              <TableHead>
+                <TableRow>
+                  <TableCell>Fecha</TableCell>
+                  <TableCell>Motivo</TableCell>
+                  <TableCell>Autorizó</TableCell>
+                  <TableCell align='right'>Valor</TableCell>
+                  <TableCell />
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {inscripcion.condonaciones.map((c) => (
+                  <TableRow key={c.id}>
+                    <TableCell>{fechaCorta(c.fecha)}</TableCell>
+                    <TableCell>{c.motivo}</TableCell>
+                    <TableCell>{c.usuario}</TableCell>
+                    <TableCell align='right'>{formatoMoneda(c.valor)}</TableCell>
+                    <TableCell align='right'>
+                      {puedeCondonar && (
+                        <Button
+                          size='small'
+                          disabled={guardando}
+                          onClick={() =>
+                            window.confirm(`¿Deshacer la condonación de ${formatoMoneda(c.valor)}? Ese valor vuelve a quedar por pagar.`) &&
+                            enviar(jwtAxios.delete(`vacacionales-inscripciones/${id}/condonaciones/${c.id}`))
+                          }
+                        >
+                          Deshacer
+                        </Button>
+                      )}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </CardContent>
+        </Card>
+      )}
     </Box>
   );
 };

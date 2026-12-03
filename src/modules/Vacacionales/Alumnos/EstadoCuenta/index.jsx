@@ -1,5 +1,6 @@
 // Estado de cuenta de vacacionales de un alumno: lo que debe y lo pagado en cada inscripción y sus pagos.
 // «Pagar» abre el pago de la inscripción (permiso «Pagar» de Inscripciones) y al volver regresa aquí.
+// «Condonar» perdona lo que falta (permiso «Condonar») y «Editar valor» abre la inscripción para una rebaja.
 import React, { useEffect, useState } from 'react';
 import PropTypes from 'prop-types';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -24,10 +25,13 @@ import {
 } from '@mui/material';
 import ArrowBackIosIcon from '@mui/icons-material/ArrowBackIos';
 import PaymentsIcon from '@mui/icons-material/Payments';
+import MoneyOffIcon from '@mui/icons-material/MoneyOff';
+import EditIcon from '@mui/icons-material/Edit';
 import jwtAxios from '../../../../@crema/services/auth/jwt-auth';
 import usePermisosOpcion from '../../../../shared/hooks/usePermisosOpcion';
 import { useSedes } from '../../../../shared/sedes';
 import { METODOS_PAGO, nombreDe, formatoMoneda } from '../../../../shared/constants/Academia';
+import CondonarInscripcion from '../../Inscripciones/CondonarInscripcion';
 
 const sombra = { boxShadow: '0px 0px 5px 2px rgb(0 0 0 / 8%)', height: '100%' };
 const fecha = (iso) => (iso ? iso.split('-').reverse().join('/') : '—');
@@ -62,30 +66,73 @@ const EstadoCuentaVacacional = () => {
   const navigate = useNavigate();
   const { variasSedes } = useSedes();
   const { permisos: permisosInscripciones } = usePermisosOpcion('/vacacionales-inscripciones');
-  const puedePagar = (permisosInscripciones ?? []).indexOf('Pagar') >= 0;
+  const puede = (permiso) => (permisosInscripciones ?? []).indexOf(permiso) >= 0;
+  const puedePagar = puede('Pagar');
+  const puedeCondonar = puede('Condonar');
+  const puedeEditar = puede('Modificar');
   const [datos, setDatos] = useState(null);
   const [error, setError] = useState('');
+  const [aviso, setAviso] = useState(null);
+  // Inscripción que se está condonando: { id, curso, saldo }.
+  const [condonar, setCondonar] = useState(null);
+  const [enviando, setEnviando] = useState(false);
 
-  useEffect(() => {
-    setDatos(null);
+  const cargar = () =>
     jwtAxios
       .get(`vacacionales-alumnos/${id}/cuenta`)
       .then(({ data }) => setDatos(data))
       .catch(() => setError('No se pudo cargar el estado de cuenta del alumno.'));
-  }, [id]);
+
+  useEffect(() => {
+    setDatos(null);
+    cargar();
+  }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (error) {
     return <Alert severity='error'>{error}</Alert>;
   }
   if (!datos) return <LinearProgress />;
 
-  const { alumno, resumen, inscripciones, pagos } = datos;
-  const volverAqui = `/vacacionales-alumnos/${alumno.id}/cuenta`;
+  const { alumno, resumen, inscripciones, pagos, condonaciones = [] } = datos;
+  const volverAqui = encodeURIComponent(`/vacacionales-alumnos/${alumno.id}/cuenta`);
   // El pago de la inscripción permite ver, registrar y quitar pagos; su botón «Volver» regresa aquí.
-  const abrirPago = (inscripcionId) => navigate(`/vacacionales-inscripciones/${inscripcionId}/pago?volver=${encodeURIComponent(volverAqui)}`);
+  const abrirPago = (inscripcionId) => navigate(`/vacacionales-inscripciones/${inscripcionId}/pago?volver=${volverAqui}`);
+  // Para una rebaja: se cambia el valor de la inscripción (el saldo se recalcula al guardar).
+  const editarValor = (inscripcionId) => navigate(`/vacacionales-inscripciones/${inscripcionId}/editar?volver=${volverAqui}`);
+  const hayCondonado = inscripciones.some((i) => i.condonado > 0);
+
+  const condonado = (respuesta) => {
+    setCondonar(null);
+    setAviso({ tipo: 'success', texto: respuesta.mensajes[0] });
+    cargar();
+  };
+  const deshacer = (c) => {
+    if (!window.confirm(`¿Deshacer la condonación de ${formatoMoneda(c.valor)}? Ese valor vuelve al saldo del alumno.`)) return;
+    setEnviando(true);
+    setAviso(null);
+    jwtAxios
+      .delete(`vacacionales-inscripciones/${c.inscripcion_id}/condonaciones/${c.id}`)
+      .then(({ data }) => {
+        setAviso({ tipo: 'success', texto: data.mensajes[0] });
+        return cargar();
+      })
+      .catch((e) => setAviso({ tipo: 'error', texto: e?.response?.data?.mensajes?.[0] ?? 'No se pudo deshacer la condonación.' }))
+      .finally(() => setEnviando(false));
+  };
 
   return (
     <Box>
+      {aviso && (
+        <Alert severity={aviso.tipo} sx={{ mb: 2 }} onClose={() => setAviso(null)}>
+          {aviso.texto}
+        </Alert>
+      )}
+      <CondonarInscripcion
+        inscripcion={condonar}
+        onCerrar={() => setCondonar(null)}
+        onHecho={condonado}
+        onError={(texto) => setAviso({ tipo: 'error', texto })}
+      />
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 3, flexWrap: 'wrap' }}>
         <Tooltip title='Volver'>
           <IconButton onClick={() => navigate('/vacacionales-alumnos')}>
@@ -137,6 +184,7 @@ const EstadoCuentaVacacional = () => {
                     <TableCell>Inscripción</TableCell>
                     <TableCell align='right'>Valor</TableCell>
                     <TableCell align='right'>Pagado</TableCell>
+                    {hayCondonado && <TableCell align='right'>Condonado</TableCell>}
                     <TableCell align='right'>Debe</TableCell>
                     <TableCell />
                   </TableRow>
@@ -157,6 +205,7 @@ const EstadoCuentaVacacional = () => {
                       <TableCell sx={{ whiteSpace: 'nowrap' }}>{fecha(i.fecha_inscripcion)}</TableCell>
                       <TableCell align='right'>{formatoMoneda(i.valor)}</TableCell>
                       <TableCell align='right'>{formatoMoneda(i.pagado)}</TableCell>
+                      {hayCondonado && <TableCell align='right'>{i.condonado > 0 ? formatoMoneda(i.condonado) : '—'}</TableCell>}
                       <TableCell align='right' sx={{ fontWeight: 'bold', color: i.saldo > 0 ? 'error.main' : 'text.primary' }}>
                         {formatoMoneda(i.saldo)}
                       </TableCell>
@@ -170,6 +219,24 @@ const EstadoCuentaVacacional = () => {
                           >
                             {i.saldo > 0 ? 'Pagar' : 'Ver pagos'}
                           </Button>
+                        )}
+                        {puedeCondonar && i.saldo > 0 && i.estado && (
+                          <Button
+                            size='small'
+                            color='warning'
+                            startIcon={<MoneyOffIcon />}
+                            sx={{ ml: 1 }}
+                            onClick={() => setCondonar({ id: i.id, curso: i.curso, saldo: i.saldo })}
+                          >
+                            Condonar
+                          </Button>
+                        )}
+                        {puedeEditar && (
+                          <Tooltip title='Editar el valor (rebaja) o las clases de la inscripción'>
+                            <IconButton size='small' sx={{ ml: 1 }} onClick={() => editarValor(i.id)}>
+                              <EditIcon fontSize='small' />
+                            </IconButton>
+                          </Tooltip>
                         )}
                       </TableCell>
                     </TableRow>
@@ -224,6 +291,48 @@ const EstadoCuentaVacacional = () => {
           )}
         </CardContent>
       </Card>
+
+      {condonaciones.length > 0 && (
+        <Card sx={{ ...sombra, height: 'auto', mt: 2 }}>
+          <CardContent>
+            <Typography variant='h5' sx={{ fontWeight: 'bold', mb: 2 }}>
+              Deudas condonadas · {formatoMoneda(resumen.total_condonado)}
+            </Typography>
+            <TableContainer>
+              <Table size='small'>
+                <TableHead>
+                  <TableRow>
+                    <TableCell>Fecha</TableCell>
+                    <TableCell>Vacacional</TableCell>
+                    <TableCell>Motivo</TableCell>
+                    <TableCell>Autorizó</TableCell>
+                    <TableCell align='right'>Valor</TableCell>
+                    <TableCell />
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {condonaciones.map((c) => (
+                    <TableRow key={c.id} hover>
+                      <TableCell sx={{ whiteSpace: 'nowrap' }}>{fecha(c.fecha)}</TableCell>
+                      <TableCell>{c.curso}</TableCell>
+                      <TableCell>{c.motivo}</TableCell>
+                      <TableCell>{c.usuario}</TableCell>
+                      <TableCell align='right'>{formatoMoneda(c.valor)}</TableCell>
+                      <TableCell align='right'>
+                        {puedeCondonar && (
+                          <Button size='small' disabled={enviando} onClick={() => deshacer(c)}>
+                            Deshacer
+                          </Button>
+                        )}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </TableContainer>
+          </CardContent>
+        </Card>
+      )}
     </Box>
   );
 };
