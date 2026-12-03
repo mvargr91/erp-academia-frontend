@@ -13,8 +13,7 @@ import { useSedes } from '../../../../shared/sedes';
 import AlumnoForm from './AlumnoForm';
 
 const validationSchema = yup.object({
-  nombres: yup.string().required('Requerido').max(100, 'Máximo 100 caracteres'),
-  apellidos: yup.string().required('Requerido').max(100, 'Máximo 100 caracteres'),
+  nombre_completo: yup.string().trim().required('Requerido').max(200, 'Máximo 200 caracteres'),
   correo: yup.string().required('Requerido').email('Correo inválido'),
   documento: yup.string().nullable(),
   telefono: yup.string().nullable(),
@@ -26,8 +25,7 @@ const validationSchema = yup.object({
 const initialValues = (registro, sedePorDefecto) => ({
   id: registro?.id ?? '',
   sede_id: registro?.sede_id ?? sedePorDefecto,
-  nombres: registro?.nombres ?? '',
-  apellidos: registro?.apellidos ?? '',
+  nombre_completo: [registro?.nombres, registro?.apellidos].filter(Boolean).join(' '),
   documento: registro?.documento ?? '',
   telefono: registro?.telefono ?? '',
   correo: registro?.correo ?? '',

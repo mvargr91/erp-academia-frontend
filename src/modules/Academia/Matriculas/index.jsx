@@ -49,8 +49,7 @@ const SIN_COTIZAR = { cursos: [], total: 0 };
 const ALTO_LISTA_CURSOS = 360;
 
 const esquema = yup.object({
-  nombres: yup.string().when('tipo', { is: 'nuevo', then: (s) => s.required('Requerido').max(100, 'Máximo 100 caracteres') }),
-  apellidos: yup.string().when('tipo', { is: 'nuevo', then: (s) => s.required('Requerido').max(100, 'Máximo 100 caracteres') }),
+  nombre_completo: yup.string().when('tipo', { is: 'nuevo', then: (s) => s.trim().required('Requerido').max(200, 'Máximo 200 caracteres') }),
   correo: yup.string().when('tipo', { is: 'nuevo', then: (s) => s.required('Requerido').email('Correo inválido'), otherwise: (s) => s.nullable() }),
   alumno_id: yup.mixed().when('tipo', { is: 'existente', then: (s) => s.test('alumno', 'Elige el alumno', (v) => Boolean(v)) }),
   cursos: yup.array().min(1, 'Agrega al menos un curso'),
@@ -62,8 +61,7 @@ const valoresIniciales = (sedePorDefecto) => ({
   tipo: 'nuevo',
   alumno_id: '',
   sede_id: sedePorDefecto,
-  nombres: '',
-  apellidos: '',
+  nombre_completo: '',
   documento: '',
   telefono: '',
   correo: '',
@@ -90,8 +88,7 @@ const payload = (v) => ({
     : {
         alumno: {
           sede_id: v.sede_id || null,
-          nombres: v.nombres,
-          apellidos: v.apellidos,
+          nombre_completo: v.nombre_completo,
           documento: v.documento,
           telefono: v.telefono,
           correo: v.correo,
@@ -230,8 +227,7 @@ const Contenido = ({ catalogos, cotizacion, setCotizacion }) => {
             <FormikAutocomplete name='alumno_id' label='Alumno' options={catalogos.alumnos} textFieldProps={{ variant: 'standard' }} />
           ) : (
             <Box sx={dosColumnas}>
-              <MyTextField autoFocus fullWidth label='Nombres' name='nombres' required />
-              <MyTextField fullWidth label='Apellidos' name='apellidos' required />
+              <MyTextField autoFocus fullWidth label='Nombre y apellidos' name='nombre_completo' required />
               <MyTextField fullWidth type='email' label='Correo' name='correo' required />
               <CampoSede label='Sede principal' required />
               <MyTextField fullWidth label='Documento' name='documento' />

@@ -13,8 +13,7 @@ const AlumnoForm = ({ accion, titulo, handleOnClose, saving }) => {
   return (
     <AppCrudForm titulo={titulo} accion={accion} handleOnClose={handleOnClose} saving={saving}>
       <SeccionForm titulo='Datos obligatorios' />
-      <MyTextField autoFocus fullWidth label='Nombres' name='nombres' disabled={disabled} required />
-      <MyTextField fullWidth label='Apellidos' name='apellidos' disabled={disabled} required />
+      <MyTextField autoFocus fullWidth label='Nombre y apellidos' name='nombre_completo' disabled={disabled} required />
       <MyTextField fullWidth type='email' label='Correo' name='correo' disabled={disabled} required />
       <CampoSede disabled={disabled} label='Sede principal' required />
       <SeccionForm titulo='Otros datos' />

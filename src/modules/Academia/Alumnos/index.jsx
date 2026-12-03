@@ -24,8 +24,7 @@ const TIPOS = [
 const COLORES_TIPO = { cursos: '#2E75B6', vacacionales: '#7C4DFF', ambos: 'green', sin_cursos: 'gray' };
 
 const columnas = (variasSedes) => [
-  { id: 'nombres', typeHead: 'string', label: 'Nombres', value: (v) => v, align: 'left', mostrarInicio: true },
-  { id: 'apellidos', typeHead: 'string', label: 'Apellidos', value: (v) => v, align: 'left', mostrarInicio: true },
+  { id: 'nombre_completo', typeHead: 'string', label: 'Nombre', value: (v) => v, align: 'left', mostrarInicio: true },
   { id: 'documento', typeHead: 'string', label: 'Documento', value: (v) => v, align: 'left', mostrarInicio: false, ordenable: false },
   { id: 'telefono', typeHead: 'string', label: 'Teléfono', value: (v) => v, align: 'left', mostrarInicio: false, ordenable: false },
   celdaSede(variasSedes),
