@@ -5,6 +5,7 @@ import { rutasCrud } from '../../../shared/components/PaginaCrud';
 
 const Alumnos = React.lazy(() => import('../../../modules/Vacacionales/Alumnos'));
 const AlumnoCreador = React.lazy(() => import('../../../modules/Vacacionales/Alumnos/AlumnoCreador'));
+const EstadoCuentaVacacional = React.lazy(() => import('../../../modules/Vacacionales/Alumnos/EstadoCuenta'));
 const Cursos = React.lazy(() => import('../../../modules/Vacacionales/Cursos'));
 const CursoCreador = React.lazy(() => import('../../../modules/Vacacionales/Cursos/CursoCreador'));
 const Inscripciones = React.lazy(() => import('../../../modules/Vacacionales/Inscripciones'));
@@ -27,6 +28,11 @@ const props = ({ accion, volver, titulo }) => ({
 // Cursos vacacionales: público aparte de la academia (alumnos, cursos, inscripciones y pagos propios).
 export const vacacionalesConfigs = [
   ...rutasCrud('/vacacionales-alumnos', Alumnos, (p) => <AlumnoCreador alumno={p.id} {...props(p)} />),
+  {
+    permittedRole: RoutePermittedRole.User,
+    path: '/vacacionales-alumnos/:id/cuenta',
+    element: <EstadoCuentaVacacional />,
+  },
   ...rutasCrud('/vacacionales-cursos', Cursos, (p) => <CursoCreador curso={p.id} {...props(p)} />),
   // /vacacionales-inscripciones/crear?alumno=ID&curso=ID abre la inscripción con esos datos.
   ...rutasCrud('/vacacionales-inscripciones', Inscripciones, (p) => (
